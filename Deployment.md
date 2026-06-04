@@ -87,7 +87,7 @@ whitelist:
   # geosite_countries: ["ir"]   # also route IR domains direct
 ```
 
-Files are downloaded at startup and cached in `data/geo/`. Updated every 24h by default.
+Files are downloaded at startup and cached in `/etc/bypath/geo/` (installed) or `./data/geo/` (local). Updated every 24h by default.
 
 ## Network Topology
 

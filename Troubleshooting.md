@@ -22,7 +22,7 @@ ss -tlnp | grep :53
 which sing-box
 sing-box version
 
-# Verify sing-box ≥ 1.10
+# Verify sing-box ≥ 1.12
 sing-box version | head -1
 ```
 
@@ -53,9 +53,9 @@ ps aux | grep -E "sing-box|xray"
 ```
 
 **Common causes:**
-- sing-box config error (check generated config: `data/tmp/singbox-config.json`)
+- sing-box config error (check generated config: `ls /tmp/bypath-*/singbox-config.json`)
 - Remote server is down (try `bypath bench`)
-- TUN device not created (native TUN mode) — check sing-box version (need ≥1.10)
+- TUN device not created (native TUN mode) — check sing-box version (need ≥1.12)
 - DNS not resolving in legacy mode — check dns2socks process
 
 ### Iranian sites are slow or unreachable
@@ -69,14 +69,29 @@ curl -x socks5h://127.0.0.1:2801 http://ip-api.com/json/185.188.104.10
 # Should show country: "IR" going direct
 
 # Check geoip rule_set exists
-ls -la /var/lib/bypath/geo/geoip-ir.srs
-# or
-ls -la /opt/bypath/data/geo/geoip-ir.srs
+ls -la /etc/bypath/geo/geoip-ir.srs
 
 # Check sing-box logs for rule_set errors
 ```
 
 **Fix:** Make sure `whitelist.countries` includes `"ir"` in config. If geoip file is missing, sing-box will still route everything through tunnel. Run `bypath run` again to trigger download.
+
+### Blocked sites not working with xray engine
+
+**Symptoms:** YouTube/Telegram unreachable when `engines.preferred: xray`, but works with sing-box.
+
+**Cause:** Iranian ISPs poison DNS for censored domains (e.g. `youtube.com → 10.10.34.36`). With `domainStrategy: IPIfNonMatch`, xray resolves the domain locally first — the fake private IP gets classified as direct and hits the censorship server.
+
+**Fix (v2.5.7+):** The config now uses `domainStrategy: AsIs` so domains are never resolved locally before routing. If you're on an older version, upgrade.
+
+**Check (manual):**
+```bash
+# Does youtube.com resolve to a private/fake IP?
+dig youtube.com @8.8.8.8
+# If you see 10.x.x.x or 5.200.x.x → DNS poisoning confirmed
+```
+
+---
 
 ### Speed test shows 0 or all fail
 
@@ -96,18 +111,18 @@ sing-box run -c /tmp/test-config.json
 
 **Common causes:**
 - No internet on Bypath machine itself
-- sing-box version too old (need ≥1.10 for bench; ≥1.12 for TUN mode)
+- sing-box version too old (need ≥1.12)
 - All subscription servers dead (try: `bypath sub update`)
 
 ### sing-box crashes on startup
 
 **Check:**
 ```bash
-# Run sing-box manually with generated config
-sing-box run -c /opt/bypath/data/tmp/singbox-config.json
+# Run sing-box manually with generated config (find latest tmp dir)
+sing-box run -c $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1)
 
 # Validate JSON
-cat /opt/bypath/data/tmp/singbox-config.json | python3 -m json.tool
+cat $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1) | python3 -m json.tool
 ```
 
 **Common causes (sing-box 1.12+):**
@@ -123,7 +138,7 @@ cat /opt/bypath/data/tmp/singbox-config.json | python3 -m json.tool
 
 **Check:**
 ```bash
-cat /opt/bypath/data/profiles/.active
+cat /etc/bypath/profiles/.active
 ```
 
 The `.active` file should contain group name on line 1, remark on line 2. Trailing whitespace causes matching to fail. This was fixed in v2.5.3 — if you still see the issue, check for whitespace in your subscription remarks.
@@ -193,11 +208,12 @@ ip addr show tun0
 # Running processes
 ps aux | grep -E "sing-box|xray|tun2socks|dns2socks"
 
-# Generated config
-cat /opt/bypath/data/tmp/singbox-config.json | python3 -m json.tool
+# Generated configs (find latest tmp dir)
+cat $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1) | python3 -m json.tool
+cat $(ls -td /tmp/bypath-*/xray-config.json 2>/dev/null | head -1) | python3 -m json.tool
 
 # Gateway log
-tail -f /opt/bypath/bypath.log
+tail -f /var/log/bypath/error.log
 ```
 
 ## Getting Help

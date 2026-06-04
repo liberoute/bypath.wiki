@@ -96,15 +96,17 @@ Main orchestrator. On `Start()`:
 5. **Legacy mode** (fallback): starts dns2socks, starts tun2socks, configures full policy routing (fwmark + table 100)
 6. Auto-starts chains with `auto_start: true`
 
-`verifyConnection()` checks if the SOCKS proxy works by connecting to `1.1.1.1:80` with `Host: cp.cloudflare.com` header (IP used directly to avoid DNS dependency).
+`verifyConnection()` checks if the SOCKS proxy works by connecting to `1.1.1.1:80` with `Host: cp.cloudflare.com` (IP used directly to avoid DNS dependency). In native TUN mode, uses `--interface localIP` to bypass sing-box `auto_route` which would otherwise intercept the loopback curl call.
 
 ### Engine Manager (`internal/engine/`)
 
-Detects engines on PATH or downloads them. Engine selection via `resolveEngine(protocol)`:
+Detects engines on PATH or downloads them. On download, extracts binary from zip/tar.gz archive and verifies it exists. Engine selection via `resolveEngine(protocol)`:
 - VMess/VLESS/Trojan/Shadowsocks: user `PreferredEngine` or sing-box
 - WireGuard: wireguard-go
 - SSH: ssh (native client)
 - Default: sing-box
+
+**Per-link engine fallback**: if primary engine fails or has no connectivity, automatically tries the alternative (sing-box ↔ xray). This handles cases where sing-box rejects a config (e.g. unsupported transport type) but xray accepts it.
 
 ### Config Generator (`internal/tunnel/configgen.go`)
 
@@ -120,8 +122,8 @@ Converts a `Link` struct into sing-box or xray JSON config.
 **xray**:
 - Inbound: socks with sniffing (routeOnly)
 - DNS: `{"servers": ["localhost"], "queryStrategy": "UseIPv4"}`
-- Routing: geoip:ir → direct, bypass_domains → direct, private → direct
-- domainStrategy: IPOnDemand
+- Routing: RFC1918 explicit ranges → direct, bypass_domains → direct (NOT `geoip:private` — unavailable in standalone xray)
+- domainStrategy: AsIs (never resolve locally — avoids ISP DNS poisoning routing domains to fake private IPs)
 
 ### Chain Manager (`internal/tunnel/chain.go`)
 
@@ -167,18 +169,24 @@ In native TUN mode (default), tun2socks and dns2socks are **not required**. Only
 ```
 /opt/bypath/
 ├── bypath                  # binary
-├── configs/
-│   └── default.yaml        # main config
-├── data/
-│   ├── profiles/
-│   │   ├── default.json        # links + subscriptions
-│   │   └── .active             # "group\nremark" of active link
-│   ├── tmp/
-│   │   ├── singbox-config.json # generated at runtime
-│   │   └── xray-config.json    # generated at runtime (xray mode)
-│   └── geo/
-│       ├── geoip-ir.srs        # binary geoip rule set
-│       └── geosite-ir.srs      # binary geosite rule set (optional)
-├── engines/                # downloaded engine binaries (if any)
-└── bypath.log              # runtime log
+└── engines/                # downloaded engine binaries (if any)
+
+/etc/bypath/
+├── config.yaml             # main config
+├── profiles/
+│   ├── default.json        # links + subscriptions
+│   └── .active             # "group\nremark" of active link
+└── geo/
+    ├── geoip-ir.srs        # binary geoip rule set (Iran)
+    ├── geosite-ir.srs      # binary geosite rule set (Iran)
+    ├── geoip-cn.srs        # other countries (downloaded by install.sh)
+    └── ...
+
+/var/log/bypath/
+├── error.log               # runtime log (stderr)
+└── access.log              # stdout
+
+/tmp/bypath-{pid}/          # generated at runtime (per-process)
+├── singbox-config.json
+└── xray-config.json
 ```

@@ -6,13 +6,19 @@
 curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash
 ```
 
-With a specific version and variant:
+If you're behind a firewall and need a proxy to download:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.5.3 full
+curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- latest lite socks5://your-proxy:port
 ```
 
-Or download and run manually (required for `curl | bash` to work with interactive prompts):
+With a specific version:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.5.7 lite socks5://your-proxy:port
+```
+
+Or download and run manually:
 
 ```bash
 curl -fsSL -o install.sh https://raw.githubusercontent.com/liberoute/bypath/main/install.sh
@@ -22,22 +28,24 @@ sudo ./install.sh
 
 ## What the Installer Does
 
-- Detects your OS and architecture automatically
-- Downloads the correct binary (lite or full) from GitHub releases
-- Auto-installs dependencies: sing-box, iptables, iproute2, curl
-- In legacy mode only: also installs tun2socks and dns2socks
-- Installs to `/opt/bypath/` with proper directory structure
-- Downloads `geoip-ir.srs` for Iran IP whitelist
-- Optionally creates a systemd service
+1. Detects your OS and architecture automatically
+2. Downloads the correct binary from GitHub releases
+3. Creates directory structure (`/opt/bypath/`, `/etc/bypath/`, `/var/log/bypath/`)
+4. Writes default config to `/etc/bypath/config.yaml`
+5. Downloads geo rule sets (geoip + geosite `.srs` for IR, CN, US, RU, TR, DE, FR, GB, AE)
+6. Auto-installs dependencies: sing-box, tun2socks, iptables, iproute2, curl
+7. Downloads xray geo data (`geoip.dat` / `geosite.dat`) if xray is installed but geo data is missing
+8. Optionally creates a systemd service
 
 ## Installer Options
 
 | Usage | Description |
 |-------|-------------|
 | `./install.sh` | Interactive — latest version, asks for variant |
-| `./install.sh v2.5.3` | Specific version, lite build |
-| `./install.sh v2.5.3 full` | Specific version, full build |
-| `./install.sh latest full` | Latest version, full build |
+| `./install.sh v2.5.7` | Specific version, lite build |
+| `./install.sh v2.5.7 full` | Specific version, full build |
+| `./install.sh latest lite socks5://1.2.3.4:1080` | Latest lite, all downloads via proxy |
+| `./install.sh v2.5.7 full socks5://1.2.3.4:1080` | Full build via proxy |
 
 ### Environment Variables
 
@@ -50,10 +58,10 @@ sudo ./install.sh
 
 | | Lite | Full |
 |---|---|---|
-| Binary size | ~12 MB | ~50 MB |
-| Engines | External (sing-box must be installed) | Embedded (inside binary) |
-| Runtime dependencies | sing-box (required) | None |
-| Build | `make lite` | `make full` (with `-tags full`) |
+| Binary size | ~9 MB | ~9 MB (embedded engines TODO) |
+| Engines | External (sing-box must be installed) | External for now (embedding in progress) |
+| Runtime dependencies | sing-box (required) | sing-box (required) |
+| `bypath version` shows | `Variant: lite` + Gateway Helpers section | `Variant: full`, no Gateway Helpers |
 
 ## Requirements
 
@@ -80,49 +88,9 @@ In the default native TUN mode, sing-box handles everything — no tun2socks or 
 
 | Dependency | Why |
 |---|---|
-| xray | Alternative engine (some protocols/configs) |
+| xray | Alternative engine (auto-fallback if sing-box fails) |
+| dns2socks | DNS through tunnel in legacy mode |
 | sshpass | Password-based SSH tunnel auth |
-
-## Manual Installation (Debian/Armbian)
-
-```bash
-# 1. Install system dependencies
-apt update
-apt install -y iptables iproute2 curl
-
-# 2. Install sing-box (≥1.12 required)
-bash -c "$(curl -fsSL https://sing-box.app/deb-install.sh)"
-# Verify version
-sing-box version
-
-# 3. Download bypath
-mkdir -p /opt/bypath
-wget https://github.com/liberoute/bypath/releases/latest/download/bypath-lite-linux-armv7 -O /opt/bypath/bypath
-chmod +x /opt/bypath/bypath
-
-# 4. Create directories
-mkdir -p /opt/bypath/{configs,data/profiles,data/tmp,data/geo,engines}
-
-# 5. Create minimal config
-cat > /opt/bypath/configs/default.yaml << 'EOF'
-server:
-  api_port: 8080
-  dns_port: 53
-
-gateway:
-  enabled: true
-  native_tun: true
-  interface: ""
-
-whitelist:
-  countries: ["ir"]
-  update_interval: "24h"
-EOF
-
-# 6. (Optional) Install tun2socks for legacy mode fallback
-wget https://github.com/xjasonlyu/tun2socks/releases/latest/download/tun2socks-linux-armv7 -O /usr/local/bin/tun2socks
-chmod +x /usr/local/bin/tun2socks
-```
 
 ## Supported Architectures
 
@@ -130,6 +98,39 @@ chmod +x /usr/local/bin/tun2socks
 |---|---|---|
 | linux/amd64 | `linux-amd64` | x86_64 servers, mini PCs |
 | linux/arm64 | `linux-arm64` | RPi 4+, Orange Pi Zero 3, modern ARM |
-| linux/arm (ARMv7) | `linux-armv7` | Orange Pi Zero, RPi 2-3, older ARM |
+| linux/arm (ARMv7) | `linux-arm` | Orange Pi Zero, RPi 2-3, older ARM |
 | linux/mipsle | `linux-mipsle` | OpenWrt routers (MIPS) |
 | windows/amd64 | `windows-amd64.exe` | Windows (proxy-only mode) |
+
+## Checking Installation
+
+```bash
+bypath version
+```
+
+Output shows:
+- Version and build info
+- Detected engines (sing-box, xray, etc.)
+- **Gateway Helpers** (lite only): tun2socks and dns2socks status + arch validation
+- **Geo Data**: per-country `.srs` file status (✅ both / 🟡 geoip only / ❌ not downloaded)
+
+Example:
+```
+Bypath v2.5.7
+  Variant:    lite
+  OS/Arch:    linux/amd64
+
+Engines:
+  ✅ sing-box       sing-box version 1.13.12
+  ❌ xray           not found
+
+Gateway Helpers:
+  ✅ tun2socks      /usr/local/bin/tun2socks
+  ❌ dns2socks      not found
+
+Geo Data:
+  Rule Sets (.srs) — per country:
+  ✅ ir     geoip ✅  geosite ✅
+  🟡 us     geoip ✅  geosite ❌
+  ❌ cn     not downloaded
+```

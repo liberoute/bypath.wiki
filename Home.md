@@ -4,7 +4,7 @@ Network gateway that transparently routes LAN traffic through encrypted tunnels.
 
 Iranian IPs go direct (no tunnel). Everything else goes through your proxy server.
 
-**Latest: v2.5.3** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
+**Latest: v2.5.7** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
 
 ## Features
 
@@ -17,7 +17,7 @@ Iranian IPs go direct (no tunnel). Everything else goes through your proxy serve
 - **Parallel speed test** — test all servers simultaneously, sort by speed, auto-select best
 - **Interactive TUI** — tab-based terminal UI (Home / Servers / Subscriptions) with paste support
 - **Self-update** — download and install updates from TUI (direct or over Bypath) with progress bar
-- **Auto-fallback** — if a link fails, tries the next one in the group
+- **Auto engine fallback** — if sing-box fails with a link, automatically tries xray (and vice versa)
 - **Auto-start** — systemd enable/disable from TUI
 - **Mixed proxy** — SOCKS5 + HTTP on configurable port (default: 2801)
 - **Multi-hop chains** — route through multiple servers (single-process or multi-process)
