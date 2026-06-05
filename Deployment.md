@@ -14,6 +14,7 @@ cat > /etc/systemd/system/bypath.service << 'EOF'
 Description=Bypath Gateway
 After=network-online.target
 Wants=network-online.target
+StartLimitIntervalSec=0
 
 [Service]
 Type=simple
@@ -22,6 +23,7 @@ ExecStart=/opt/bypath/bypath run
 ExecStop=/opt/bypath/bypath stop
 Restart=on-failure
 RestartSec=5
+PrivateTmp=false
 
 [Install]
 WantedBy=multi-user.target

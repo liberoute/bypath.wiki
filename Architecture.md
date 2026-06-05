@@ -89,14 +89,17 @@ DNS in legacy mode is handled by `dns2socks` (port 53 → SOCKS5 → 1.1.1.1) or
 ### Gateway (`internal/gateway/`)
 
 Main orchestrator. On `Start()`:
-1. Detects network (interface, IP, gateway)
-2. Gets active link from `profile.Manager`
-3. Starts tunnel engine with auto-fallback (tries active link, then other links in group)
-4. **Native TUN mode** (default): waits for `tun0` to appear, then configures iptables NAT+FORWARD
-5. **Legacy mode** (fallback): starts dns2socks, starts tun2socks, configures full policy routing (fwmark + table 100)
-6. Auto-starts chains with `auto_start: true`
+1. **`cleanupPreviousRun()`** — kills bypath's own tracked child processes (from `/var/run/bypath.children`), flushes iptables/routing tables, restores `/etc/resolv.conf` from backup. Makes the gateway self-healing after crash or `kill -9`.
+2. Detects network (interface, IP, gateway)
+3. Gets active link from `profile.Manager`
+4. Pre-pins server hostname to `/etc/hosts` (bypasses resolv.conf, rejects bogon IPs)
+5. Starts tunnel engine with auto-fallback (tries active link, then other links in group; tries xray if sing-box fails)
+6. **Native TUN mode** (default): waits for `tun0` to appear, then configures iptables NAT+FORWARD + DNS intercept
+7. **Legacy mode**: starts dns2socks, starts tun2socks, configures full policy routing (fwmark + table 100) + DNS intercept
+8. **`setupDNSIntercept()`** — iptables PREROUTING REDIRECT `:53 → dns_port` so DHCP-assigned DNS is ignored; LAN clients need no manual DNS change
+9. Auto-starts chains with `auto_start: true`
 
-`verifyConnection()` checks if the SOCKS proxy works by connecting to `1.1.1.1:80` with `Host: cp.cloudflare.com` (IP used directly to avoid DNS dependency). In native TUN mode, uses `--interface localIP` to bypass sing-box `auto_route` which would otherwise intercept the loopback curl call.
+`verifyConnection()` checks if the SOCKS proxy works by probing `gstatic.com`, `msftconnecttest.com`, and `captive.apple.com` (not `cp.cloudflare.com` — CDN-fronted VLESS proxies always answer that check from the Cloudflare edge, giving a false positive). In native TUN mode, uses `--interface localIP` to bypass sing-box `auto_route`.
 
 ### Engine Manager (`internal/engine/`)
 
@@ -123,7 +126,7 @@ Converts a `Link` struct into sing-box or xray JSON config.
 - Inbound: socks with sniffing (routeOnly)
 - DNS: `{"servers": ["localhost"], "queryStrategy": "UseIPv4"}`
 - Routing: RFC1918 explicit ranges → direct, bypass_domains → direct (NOT `geoip:private` — unavailable in standalone xray)
-- domainStrategy: AsIs (never resolve locally — avoids ISP DNS poisoning routing domains to fake private IPs)
+- domainStrategy: IPIfNonMatch — domains resolved via dns2socks (tunneled DNS) before routing; geoip:ir correctly identifies Iranian sites. `xrayGeositeAvailable()` guards geosite:ir rule against missing geosite.dat (would crash xray)
 
 ### Chain Manager (`internal/tunnel/chain.go`)
 

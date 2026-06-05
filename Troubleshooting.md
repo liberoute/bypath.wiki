@@ -80,15 +80,35 @@ ls -la /etc/bypath/geo/geoip-ir.srs
 
 **Symptoms:** YouTube/Telegram unreachable when `engines.preferred: xray`, but works with sing-box.
 
-**Cause:** Iranian ISPs poison DNS for censored domains (e.g. `youtube.com → 10.10.34.36`). With `domainStrategy: IPIfNonMatch`, xray resolves the domain locally first — the fake private IP gets classified as direct and hits the censorship server.
+**Cause (v2.5.7 and older):** The old `domainStrategy: AsIs` never resolved domains before routing, so `geoip:ir` never fired for Iranian domains in proxy mode (socks5h://).
 
-**Fix (v2.5.7+):** The config now uses `domainStrategy: AsIs` so domains are never resolved locally before routing. If you're on an older version, upgrade.
+**Fix (v2.5.8+):** Config now uses `domainStrategy: IPIfNonMatch`. xray resolves via dns2socks (through the tunnel) so ISP DNS poisoning doesn't apply — the resolved IPs are real, and `geoip:ir` correctly routes Iranian sites direct. If you're on an older version, upgrade.
 
-**Check (manual):**
+### Iranian sites not opening in proxy mode (socks5h://)
+
+**Symptoms:** Sites like samandehi.ir or numberlands.ir don't load when using `socks5://127.0.0.1:2801` on a client PC, but YouTube works.
+
+**Cause:** With `domainStrategy: AsIs` (v2.5.7 and earlier), xray never resolved the domain, so `geoip:ir` never matched and Iranian traffic went through the tunnel (to a foreign exit) instead of direct.
+
+**Fix:** Upgrade to v2.5.8+. If `geosite.dat` is missing on your system, only `geoip:ir` will be used (safe — `xrayGeositeAvailable()` skips the geosite rule automatically).
+
+### Network stays broken after bypath crash
+
+**Symptoms:** After bypath crashes or is `kill -9`'d, clients lose internet. Even after restarting, things don't work.
+
+**Cause (v2.5.7 and older):** iptables rules and resolv.conf were left in place; a new start added duplicate rules on top.
+
+**Fix (v2.5.8+):** `cleanupPreviousRun()` runs at the top of every `Start()` and flushes everything. If you're on an older version, manually restore:
 ```bash
-# Does youtube.com resolve to a private/fake IP?
-dig youtube.com @8.8.8.8
-# If you see 10.x.x.x or 5.200.x.x → DNS poisoning confirmed
+# Flush leftover iptables
+iptables -t mangle -F PREROUTING
+iptables -t nat -F POSTROUTING
+iptables -F FORWARD
+ip rule del fwmark 0x1 lookup 100
+ip route flush table 100
+
+# Restore DNS
+echo -e "nameserver 8.8.8.8\nnameserver 1.1.1.1" > /etc/resolv.conf
 ```
 
 ---
