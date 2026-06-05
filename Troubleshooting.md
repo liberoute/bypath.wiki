@@ -56,7 +56,7 @@ ps aux | grep -E "sing-box|xray"
 - sing-box config error (check generated config: `ls /tmp/bypath-*/singbox-config.json`)
 - Remote server is down (try `bypath bench`)
 - TUN device not created (native TUN mode) — check sing-box version (need ≥1.12)
-- DNS not resolving in legacy mode — check dns2socks process
+- DNS not resolving in legacy mode — check if DNS server is up: `ss -ulnp | grep :53`. If nothing, bypath failed to start DNS (check log for errors). v2.5.9+ has built-in DoH fallback so no external tool is needed.
 
 ### Iranian sites are slow or unreachable
 
@@ -227,6 +227,9 @@ ip addr show tun0
 
 # Running processes
 ps aux | grep -E "sing-box|xray|tun2socks|dns2socks"
+
+# DNS server on :53
+ss -ulnp | grep :53
 
 # Generated configs (find latest tmp dir)
 cat $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1) | python3 -m json.tool

@@ -50,7 +50,8 @@ whitelist:
   countries: ["ir"]       # country codes to bypass tunnel (geoip)
   # geosite_countries: ["ir"]    # domain-based whitelist (uses geosite rule_set)
   # geosite_url: ""              # custom geosite download URL (empty = SagerNet GitHub)
-  bypass_domains:               # domains always routed direct (VPN detection bypass)
+  bypass_domains:               # domains always routed direct (no tunnel)
+    - "ir"                        # all .ir TLD — Iranian sites route direct
     - "cloudflare.com"
     - "ip-api.com"
   update_interval: "24h"
@@ -111,12 +112,12 @@ chains:
 | `countries` | `["ir"]` | ISO country codes for geoip-based bypass |
 | `geosite_countries` | `[]` | Country codes for domain-based bypass (geosite rule_set) |
 | `geosite_url` | SagerNet GitHub | Custom URL template for geosite .srs downloads |
-| `bypass_domains` | `[]` | Specific domains always routed direct (VPN detection bypass) |
+| `bypass_domains` | `["ir", "cloudflare.com", ...]` | Domains/TLDs always routed direct (no geoip.dat needed) |
 | `update_interval` | `24h` | How often to refresh geoip/geosite rule sets |
 
 Whitelist is implemented inside sing-box using local `rule_set` files (.srs format). No ipset or iptables match-set needed.
 
-`bypass_domains` is empty by default — configure it for domains you want to reach directly (e.g. IP detection services so they return your real IP, not the tunnel exit IP).
+`bypass_domains` supports exact domains (`"cloudflare.com"`) and TLD suffix matching (`"ir"` matches all `.ir` domains). The default config includes `"ir"` so Iranian sites (e.g. `login.samandehi.ir`) route direct and don't get 403 from the foreign exit IP. Add IP-detection services here if you want them to show your real IP.
 
 ### `isolation`
 
