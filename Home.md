@@ -4,7 +4,7 @@ Network gateway that transparently routes LAN traffic through encrypted tunnels.
 
 Iranian IPs go direct (no tunnel). Everything else goes through your proxy server.
 
-**Latest: v2.6.0** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
+**Latest: v2.6.1** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
 
 ## Features
 
