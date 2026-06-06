@@ -4,7 +4,7 @@ Network gateway that transparently routes LAN traffic through encrypted tunnels.
 
 Iranian IPs go direct (no tunnel). Everything else goes through your proxy server.
 
-**Latest: v2.5.11** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
+**Latest: v2.6.0** — [Changelog](https://github.com/liberoute/bypath/blob/main/CHANGELOG.md)
 
 ## Features
 
@@ -12,6 +12,7 @@ Iranian IPs go direct (no tunnel). Everything else goes through your proxy serve
 - **Country whitelist** — IR traffic bypasses tunnel automatically (sing-box geoip + geosite)
 - **Multi-protocol** — VMess, VLESS (Reality + xhttp), Trojan, Shadowsocks, WireGuard, SSH, SOCKS5, HTTP proxy
 - **Native TUN mode** — sing-box handles TUN device and DNS natively (no tun2socks/dns2socks needed)
+- **ISP DNS poisoning bypass** — DoH (DNS-over-HTTPS) through the tunnel; ISP bogon responses for blocked domains are ignored
 - **Engine choice** — sing-box (embedded in full build) or xray, switchable from TUI
 - **Subscription support** — add URL, auto-fetch links (direct or via proxy), auto-group
 - **Parallel speed test** — test all servers simultaneously, sort by speed, auto-select best

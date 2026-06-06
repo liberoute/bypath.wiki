@@ -27,7 +27,7 @@ sing-box (TUN inbound + route rules)
      Internet (exit IP = remote server)
 ```
 
-DNS is handled by a separate `direct` inbound that redirects port 53 to 1.1.1.1 — no dns2socks needed.
+DNS is handled by a separate `direct` inbound that redirects port 53. Domain resolution for proxy-bound traffic uses DoH (DNS-over-HTTPS) through the tunnel (`dns-tunnel`), bypassing ISP DNS poisoning. Iranian domains are resolved via `dns-direct` (local DNS). No dns2socks needed.
 
 ## Traffic Flow — Legacy Mode (`native_tun: false`)
 

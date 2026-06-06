@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | 
 With a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.5.7 lite socks5://your-proxy:port
+curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.6.0 lite socks5://your-proxy:port
 ```
 
 Or download and run manually:
@@ -33,7 +33,7 @@ sudo ./install.sh
 3. Creates directory structure (`/opt/bypath/`, `/etc/bypath/`, `/var/log/bypath/`)
 4. Writes default config to `/etc/bypath/config.yaml`
 5. Downloads geo rule sets (geoip + geosite `.srs` for IR, CN, US, RU, TR, DE, FR, GB, AE)
-6. Auto-installs dependencies: sing-box, tun2socks, iptables, iproute2, curl
+6. Auto-installs dependencies: sing-box, iptables, iproute2, curl (tun2socks only needed in legacy mode)
 7. Downloads xray geo data (`geoip.dat` / `geosite.dat`) if xray is installed but geo data is missing
 8. **Prompts for a server link** to add right away (interactive mode), or uses `BYPATH_INIT_LINK` (non-interactive)
 9. Optionally creates a systemd service
@@ -43,10 +43,10 @@ sudo ./install.sh
 | Usage | Description |
 |-------|-------------|
 | `./install.sh` | Interactive — latest version, asks for variant |
-| `./install.sh v2.5.7` | Specific version, lite build |
-| `./install.sh v2.5.7 full` | Specific version, full build |
+| `./install.sh v2.6.0` | Specific version, lite build |
+| `./install.sh v2.6.0 full` | Specific version, full build |
 | `./install.sh latest lite socks5://1.2.3.4:1080` | Latest lite, all downloads via proxy |
-| `./install.sh v2.5.7 full socks5://1.2.3.4:1080` | Full build via proxy |
+| `./install.sh v2.6.0 full socks5://1.2.3.4:1080` | Full build via proxy |
 
 ### Environment Variables
 
@@ -121,7 +121,7 @@ Output shows:
 
 Example:
 ```
-Bypath v2.5.7
+Bypath v2.6.0
   Variant:    lite
   OS/Arch:    linux/amd64
 

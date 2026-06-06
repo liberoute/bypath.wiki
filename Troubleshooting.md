@@ -58,6 +58,40 @@ ps aux | grep -E "sing-box|xray"
 - TUN device not created (native TUN mode) — check sing-box version (need ≥1.12)
 - DNS not resolving in legacy mode — check if DNS server is up: `ss -ulnp | grep :53`. If nothing, bypath failed to start DNS (check log for errors). v2.5.9+ has built-in DoH fallback so no external tool is needed.
 
+### Iranian sites return 403 (samandehi, mellat, etc.)
+
+**Symptoms:** `curl -x socks5h://127.0.0.1:2801 https://login.samandehi.ir` returns `403` instead of 200/307.
+
+**Cause:** The `geoip:ir` rule is IP-based — it can only match after the domain has been resolved to an IP. Without a `resolve` action before the geoip rule, sing-box routes based on the unresolved domain name and `geoip:ir` never fires. Traffic goes through the foreign exit node, which returns 403.
+
+**Fix (v2.6.0+):** A `resolve` action using the DoH DNS tunnel is now inserted before geoip rules automatically. If you're on an older version, upgrade to v2.6.0.
+
+Verify the fix is working:
+```bash
+curl -s -o/dev/null -w "%{http_code}" -x socks5h://127.0.0.1:2801 https://login.samandehi.ir
+# Expected: 307 or 200 (NOT 403)
+```
+
+### YouTube / blocked sites return 000 or wrong content
+
+**Symptoms:** `curl -x socks5h://127.0.0.1:2801 https://www.youtube.com` returns `000` or ISP block page.
+
+**Cause:** ISP DNS poisoning. When sing-box resolves `youtube.com` via UDP DNS before routing, the ISP returns a bogon private IP (e.g. `10.10.34.36`). This private IP matches `ip_is_private → direct`, routing the connection to the ISP's censorship server instead of the tunnel.
+
+**Root cause** (older versions): `dns-tunnel` was using `type: udp`, which silently fails over TCP-only VLESS-WebSocket transports — queries are dropped and fall through to poisoned local DNS.
+
+**Fix (v2.6.0+):** `dns-tunnel` now uses `type: https` (DoH over TCP). Queries go through the proxy outbound over HTTPS/TCP, bypassing ISP interception. Clean-machine deployments work automatically.
+
+**Verify ISP poisoning is bypassed:**
+```bash
+# ISP-poisoned result (expected to be bogon on an Iranian ISP):
+dig youtube.com
+
+# Bypath's result (must be a real IP for youtube to work):
+curl -s --max-time 20 -x socks5h://127.0.0.1:2801 https://www.youtube.com -o/dev/null -w "%{http_code}"
+# Expected: 200
+```
+
 ### Iranian sites are slow or unreachable
 
 **Symptoms:** Sites like digikala.com are slow.
@@ -74,7 +108,7 @@ ls -la /etc/bypath/geo/geoip-ir.srs
 # Check sing-box logs for rule_set errors
 ```
 
-**Fix:** Make sure `whitelist.countries` includes `"ir"` in config. If geoip file is missing, sing-box will still route everything through tunnel. Run `bypath run` again to trigger download.
+**Fix:** Make sure `routing.rules` has `geoip:ir → direct`. If geoip file is missing, v2.6.0+ auto-downloads it at startup. Run `bypath run` and check the log for `✅ Downloaded geoip-ir.srs`.
 
 ### Blocked sites not working with xray engine
 
@@ -134,9 +168,28 @@ sing-box run -c /tmp/test-config.json
 - sing-box version too old (need ≥1.12)
 - All subscription servers dead (try: `bypath sub update`)
 
-### sing-box crashes on startup
+### sing-box crashes on startup (`port :2801 not ready within 10s`)
 
-**Check:**
+**Symptoms:** Log shows `❌ sing-box failed: port :2801 not ready within 10s` immediately on first run.
+
+**Most common cause on fresh installs:** `geoip-ir.srs` is missing. sing-box rejects any config that references a non-existent rule-set file.
+
+**Fix (v2.6.0+):** bypath auto-downloads geoip `.srs` files at startup before starting the engine. The missing file is no longer a crash — it's downloaded first. Check:
+```bash
+ls -la /etc/bypath/geo/geoip-ir.srs
+tail -20 /var/log/bypath/error.log | grep -E "geoip|Downloaded"
+```
+
+**Manual fix (older versions):**
+```bash
+bypath geo update   # or manually:
+mkdir -p /etc/bypath/geo
+curl -fsSL -o /etc/bypath/geo/geoip-ir.srs \
+  https://raw.githubusercontent.com/Chocolate4U/Iran-sing-box-rules/rule-set/geoip-ir.srs
+```
+
+**Other sing-box startup causes:**
+
 ```bash
 # Run sing-box manually with generated config (find latest tmp dir)
 sing-box run -c $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1)
@@ -146,7 +199,7 @@ cat $(ls -td /tmp/bypath-*/singbox-config.json 2>/dev/null | head -1) | python3 
 ```
 
 **Common causes (sing-box 1.12+):**
-- `geoip-ir.srs` or `geosite-ir.srs` referenced but file doesn't exist on disk
+- `geoip-ir.srs` or `geosite-ir.srs` referenced but file doesn't exist on disk (v2.6.0+ handles this)
 - Old config format: `"address": "udp://1.1.1.1"` instead of `{"type":"udp","server":"1.1.1.1","server_port":53}`
 - `detour: "direct"` in DNS server config (causes "detour to empty direct outbound")
 - `independent_cache` or `dns.listen` / `dns.listen_port` in DNS section (deprecated)
