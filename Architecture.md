@@ -169,9 +169,13 @@ See [[API Reference]].
 | Variant | Build | Engines | Size | External Deps |
 |---------|-------|---------|------|---------------|
 | Lite | `go build ./cmd/bypath/` | External binaries | ~12 MB | sing-box, iptables, iproute2 |
-| Full | `go build -tags full ./cmd/bypath/` | Embedded | ~50 MB | none (planned) |
+| Full | `go build -tags full ./cmd/bypath/` | sing-box embedded in-process; xray embedded | ~50 MB | iptables, iproute2 |
 
 In native TUN mode (default), tun2socks and dns2socks are **not required**. Only needed in legacy mode.
+
+### Embedded sing-box (Full Build)
+
+In the full build, sing-box runs in-process via `embeddedSingBox` in `internal/engine/embedded.go`. A critical detail: sing-box's `DNSServerOptions` uses a context-aware JSON unmarshaler (`UnmarshalJSONContext`) to populate its internal `Options any` field, which has a `json:"-"` tag and is invisible to `encoding/json`. If standard `json.Unmarshal` is used, `Options` stays `nil`, the DNS server address resolves to `""`, and sing-box fails with `"initialize DNS server[0]: invalid server address: :53"`. The fix: create `include.Context(ctx)` **before** unmarshaling and call `singJSON.UnmarshalContext(ctx, data, &opts)` instead of `json.Unmarshal`.
 
 ## Directory Structure (Installed)
 

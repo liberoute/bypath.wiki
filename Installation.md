@@ -29,13 +29,14 @@ sudo ./install.sh
 ## What the Installer Does
 
 1. Detects your OS and architecture automatically
-2. Downloads the correct binary from GitHub releases
+2. Downloads the correct binary from GitHub releases (or uses `BYPATH_LOCAL_BINARY` for a local binary)
 3. Creates directory structure (`/opt/bypath/`, `/etc/bypath/`, `/var/log/bypath/`)
 4. Writes default config to `/etc/bypath/config.yaml`
 5. Downloads geo rule sets (geoip + geosite `.srs` for IR, CN, US, RU, TR, DE, FR, GB, AE)
 6. Auto-installs dependencies: sing-box, tun2socks, iptables, iproute2, curl
 7. Downloads xray geo data (`geoip.dat` / `geosite.dat`) if xray is installed but geo data is missing
-8. Optionally creates a systemd service
+8. **Prompts for a server link** to add right away (interactive mode), or uses `BYPATH_INIT_LINK` (non-interactive)
+9. Optionally creates a systemd service
 
 ## Installer Options
 
@@ -53,14 +54,18 @@ sudo ./install.sh
 |----------|---------|-------------|
 | `BYPATH_INSTALL_DIR` | `/opt/bypath` | Override install path |
 | `BYPATH_NO_SYSTEMD` | `0` | Set to `1` to skip systemd service creation |
+| `BYPATH_INIT_LINK` | _(empty)_ | Server link to add after install (vmess/vless/ss/trojan) |
+| `BYPATH_LOCAL_BINARY` | _(empty)_ | Path to a local binary — skips GitHub download |
+
+In interactive mode (TTY), the installer will prompt to paste a server link even without `BYPATH_INIT_LINK`.
 
 ## Build Variants
 
 | | Lite | Full |
 |---|---|---|
-| Binary size | ~9 MB | ~9 MB (embedded engines TODO) |
-| Engines | External (sing-box must be installed) | External for now (embedding in progress) |
-| Runtime dependencies | sing-box (required) | sing-box (required) |
+| Binary size | ~9 MB | ~50 MB |
+| Engines | External (sing-box must be installed) | sing-box embedded in-process; xray embedded (needs `geoip.dat` for xray engine) |
+| Runtime dependencies | sing-box, iptables, iproute2 | iptables, iproute2 only |
 | `bypath version` shows | `Variant: lite` + Gateway Helpers section | `Variant: full`, no Gateway Helpers |
 
 ## Requirements

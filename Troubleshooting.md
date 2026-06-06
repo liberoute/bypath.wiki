@@ -183,6 +183,39 @@ systemctl is-active bypath
 cat /run/bypath.pid
 ```
 
+### TUI shows "No server selected" even though gateway is connected
+
+**Symptoms:** TUI Home tab shows "No server selected" but exit IP is correct.
+
+**Cause:** On first start (no `.active` file), `getActiveLink()` uses the first valid link as fallback but didn't write `.active`. TUI reads `.active` to show the server name — if missing, shows "No server selected".
+
+**Fix (v2.5.11+):** `getActiveLink()` fallback now calls `SetActiveLink()` before returning. If you see this on an older version:
+```bash
+# Check what's in .active
+cat /etc/bypath/profiles/.active
+# If empty, manually select a server
+bypath select 1
+```
+
+### Self-update crashes gateway (crash loop after update)
+
+**Symptoms:** After `bypath update` or TUI self-update, gateway stops working. `systemctl status bypath` shows repeated start/stop cycles with "Gateway already running (PID: XXXX)".
+
+**Cause:** The old process kept running after its binary was replaced. On restart, the new binary found the stale PID file and refused to start.
+
+**Fix (v2.5.11+):** `bypath update` now kills the old process and restarts the systemd service automatically after replacing the binary. If you're on an older version, manually restart after update:
+```bash
+systemctl restart bypath
+```
+
+### Embedded sing-box: "initialize DNS server[0]: invalid server address: :53"
+
+**Symptoms:** Full build — gateway fails to start with this error in the log.
+
+**Cause:** `encoding/json.Unmarshal` cannot call sing-box's context-aware JSON parser, so `DNSServerOptions.Options` stays `nil`, leaving the DNS server address empty → `:53` → sing-box rejects it.
+
+**Fix (v2.5.11+):** Embedded sing-box now uses `singJSON.UnmarshalContext` with `include.Context(ctx)` set up before unmarshaling. This is fixed in the full build — upgrade to get the fix.
+
 ### Self-update fails
 
 **Check:**
