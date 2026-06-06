@@ -35,7 +35,7 @@ server:
 
 gateway:
   enabled: true
-  native_tun: true        # use sing-box native TUN inbound (no tun2socks/dns2socks)
+  native_tun: true        # sing-box native TUN inbound (no tun2socks/dns2socks)
   interface: ""           # auto-detect (end0, eth0, etc.)
   dns_upstream:
     - "1.1.1.1"
@@ -45,31 +45,51 @@ engines:
   directory: "./engines"
   prefer_system: true     # use sing-box from PATH first
   preferred: ""           # "sing-box" or "xray" (empty = auto)
+  fallback:
+    enabled: true         # try next engine if primary fails
+    timeout: "10s"        # per-engine startup timeout
+    order:
+      - sing-box
+      - xray
 
-whitelist:
-  countries: ["ir"]       # country codes to bypass tunnel (geoip)
-  # geosite_countries: ["ir"]    # domain-based whitelist (uses geosite rule_set)
-  # geosite_url: ""              # custom geosite download URL (empty = SagerNet GitHub)
-  bypass_domains:               # domains always routed direct (no tunnel)
-    - "ir"                        # all .ir TLD — Iranian sites route direct
-    - "cloudflare.com"
-    - "ip-api.com"
-  update_interval: "24h"
+# Rule-based routing — map traffic to direct or proxy outbounds.
+# Replaces the legacy `whitelist` config. When `rules` is non-empty,
+# whitelist config is ignored entirely.
+routing:
+  rules:
+    - match: geoip:ir
+      outbound: direct
+    - match: geosite:ir
+      outbound: direct
+    - match: domain_suffix:cloudflare.com
+      outbound: direct
+    - match: domain_suffix:ip-api.com
+      outbound: direct
+    - match: default
+      outbound: proxy
+  # External proxy servers not managed by bypath profiles:
+  # external_outbounds:
+  #   lray-proxy: socks5://172.20.100.12:8088
+
+# Legacy whitelist config (deprecated — use routing.rules above)
+# whitelist:
+#   countries: ["ir"]
+#   bypass_domains: ["ir", "cloudflare.com"]
+#   update_interval: "24h"
 
 isolation:
-  enabled: false          # network namespace isolation (advanced)
+  enabled: false
 
 sni_spoof:
   enabled: false
-  sni: "digikala.com"     # Fake SNI (Iranian domain to look like local traffic)
+  sni: "digikala.com"
 
 # Tunnel chain — multi-hop routing
-# Traffic flows: client → hop1 → hop2 → ... → internet
 chains:
   - name: "default"
     hops:
       - profile: "my-server"
-    # auto_start: false   # start this chain automatically on gateway startup
+    # auto_start: false
 ```
 
 ## Section Reference
@@ -104,20 +124,43 @@ chains:
 | `directory` | `./engines` | Where to store downloaded binaries |
 | `prefer_system` | `true` | Prefer system PATH over local directory |
 | `preferred` | `""` | Force engine: `"sing-box"` or `"xray"` (empty = auto per protocol) |
+| `fallback.enabled` | `true` | Try next engine in `order` if primary fails |
+| `fallback.timeout` | `"10s"` | Per-engine startup timeout |
+| `fallback.order` | `[sing-box, xray]` | Engine attempt order |
 
-### `whitelist`
+### `routing`
+
+Rule-based routing replaces the legacy `whitelist` config. When `routing.rules` is non-empty, `whitelist` is ignored.
+
+| Matcher | Example | Description |
+|---------|---------|-------------|
+| `geoip:<cc>` | `geoip:ir` | IP in country (geoip .srs rule set) |
+| `geosite:<tag>` | `geosite:ir` | Domain in category (geosite .srs rule set) |
+| `domain:<exact>` | `domain:example.com` | Exact domain match |
+| `domain_suffix:<suffix>` | `domain_suffix:cloudflare.com` | Domain suffix match |
+| `ip_cidr:<cidr>` | `ip_cidr:192.168.0.0/16` | IP range |
+| `default` | — | Catch-all rule |
+
+Outbounds: `direct`, `proxy`, or any name defined in `routing.external_outbounds`.
+
+`external_outbounds` defines upstream proxy servers not managed by bypath:
+
+```yaml
+routing:
+  external_outbounds:
+    lray-proxy: socks5://172.20.100.12:8088
+```
+
+### `whitelist` (deprecated)
+
+Use `routing.rules` instead. Still works but shows a deprecation warning at startup. `bypass_domains` supports exact domains and TLD suffix matching (`"ir"` matches all `.ir` domains).
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| `countries` | `["ir"]` | ISO country codes for geoip-based bypass |
+| `countries` | — | ISO country codes for geoip-based bypass |
 | `geosite_countries` | `[]` | Country codes for domain-based bypass (geosite rule_set) |
-| `geosite_url` | SagerNet GitHub | Custom URL template for geosite .srs downloads |
-| `bypass_domains` | `["ir", "cloudflare.com", ...]` | Domains/TLDs always routed direct (no geoip.dat needed) |
-| `update_interval` | `24h` | How often to refresh geoip/geosite rule sets |
-
-Whitelist is implemented inside sing-box using local `rule_set` files (.srs format). No ipset or iptables match-set needed.
-
-`bypass_domains` supports exact domains (`"cloudflare.com"`) and TLD suffix matching (`"ir"` matches all `.ir` domains). The default config includes `"ir"` so Iranian sites (e.g. `login.samandehi.ir`) route direct and don't get 403 from the foreign exit IP. Add IP-detection services here if you want them to show your real IP.
+| `bypass_domains` | `[]` | Domains/TLDs always routed direct |
+| `update_interval` | `24h` | How often to refresh rule sets |
 
 ### `isolation`
 

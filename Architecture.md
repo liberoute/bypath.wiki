@@ -103,30 +103,36 @@ Main orchestrator. On `Start()`:
 
 ### Engine Manager (`internal/engine/`)
 
-Detects engines on PATH or downloads them. On download, extracts binary from zip/tar.gz archive and verifies it exists. Engine selection via `resolveEngine(protocol)`:
-- VMess/VLESS/Trojan/Shadowsocks: user `PreferredEngine` or sing-box
-- WireGuard: wireguard-go
-- SSH: ssh (native client)
-- Default: sing-box
+Detects engines on PATH or downloads them. On download, extracts binary from zip/tar.gz archive and verifies it exists.
 
-**Per-link engine fallback**: if primary engine fails or has no connectivity, automatically tries the alternative (sing-box ↔ xray). This handles cases where sing-box rejects a config (e.g. unsupported transport type) but xray accepts it.
+**FallbackController** (`internal/engine/fallback.go`) handles engine startup with automatic fallback:
+- Takes a pre-configured `ConfigGenerator` (via `ConfigGeneratorIface` to avoid import cycle)
+- Iterates `engines.fallback.order` (default: sing-box → xray)
+- For each engine: calls `configGen.Generate(eng, link)`, starts process, polls SOCKS port until ready or timeout
+- Logs ❌ failure, 🔄 fallback, ✅ success
+- Returns `FallbackResult` with `EngineName`, `WasFallback`, `Attempts`
+- If `fallback.enabled = false`, only tries the first engine in order
+
+`gateway.startEngine()` creates a `FallbackController`, calls `StartWithFallback()`, and stores the result in `gw.activeEngine`. The active engine name is exposed via `GetActiveEngine()` and in the `/api/v1/status` response.
 
 ### Config Generator (`internal/tunnel/configgen.go`)
 
-Converts a `Link` struct into sing-box or xray JSON config.
+Converts a `Link` struct into sing-box or xray JSON config. Key fields:
+- `RoutingRules []RoutingRule` — new rule-based routing (overrides whitelist when set)
+- `ExternalOutbounds map[string]string` — upstream proxy servers by name
+- `PinnedHosts map[string]string` — pre-resolved hostnames (bypasses ISP DNS poisoning)
 
 **sing-box (gateway mode)**:
 - Inbounds: `tun` (auto_route, stack=system, address=10.0.0.1/30) + `direct` DNS inbound (:53) + `mixed` (:2801)
-- Outbound: protocol-specific
-- Route: sniff → resolve → bypass_domains → ip_is_private → geosite-ir → geoip-ir → final:proxy
+- Route: sniff → resolve → rule-based routing (geoip/geosite/domain/ip_cidr/default matchers)
 - Rule sets: local binary .srs files (only referenced if file exists on disk)
-- DNS: split (tunnel + direct), geosite countries → dns-direct
+- DNS: split (tunnel + direct)
 
 **xray**:
 - Inbound: socks with sniffing (routeOnly)
-- DNS: `{"servers": ["localhost"], "queryStrategy": "UseIPv4"}`
-- Routing: RFC1918 explicit ranges → direct, bypass_domains → direct (NOT `geoip:private` — unavailable in standalone xray)
-- domainStrategy: IPIfNonMatch — domains resolved via dns2socks (tunneled DNS) before routing; geoip:ir correctly identifies Iranian sites. `xrayGeositeAvailable()` guards geosite:ir rule against missing geosite.dat (would crash xray)
+- DNS: DoH via proxy (`https://1.1.1.1/dns-query`) — plain UDP fails through TCP-only transports
+- Routing: RFC1918 ranges + bypass_domains → direct; `geoip:ir` with `domainStrategy: IPIfNonMatch`
+- `xrayGeositeAvailable()` guards geosite:ir rule against missing geosite.dat (would crash xray)
 
 ### Chain Manager (`internal/tunnel/chain.go`)
 
