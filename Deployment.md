@@ -79,17 +79,22 @@ services:
 - In native TUN mode (default): no tun2socks or dns2socks needed
 - In legacy mode (`native_tun: false`): tun2socks and dns2socks must be installed
 
-## Whitelist (Iran Direct)
+## Routing (Iran Direct)
 
-Bypath uses sing-box local geoip/geosite rule sets. Traffic to Iranian IPs (and domains) goes direct. Configured in:
+Bypath uses sing-box local geoip/geosite rule sets. Traffic to Iranian IPs (and domains) goes direct. Configured via rule-based routing:
 
 ```yaml
-whitelist:
-  countries: ["ir"]
-  # geosite_countries: ["ir"]   # also route IR domains direct
+routing:
+  rules:
+    - match: geoip:ir
+      outbound: direct
+    - match: geosite:ir
+      outbound: direct
+    - match: default
+      outbound: proxy
 ```
 
-Files are downloaded at startup and cached in `/etc/bypath/geo/` (installed) or `./data/geo/` (local). Updated every 24h by default.
+Geo rule set files (`.srs`) are auto-downloaded at startup and cached in `/etc/bypath/geo/` (installed) or `./data/geo/` (local).
 
 ## Network Topology
 
@@ -129,16 +134,23 @@ Bypath uses ~30-50MB RAM at idle (native TUN mode). Any device with Ethernet and
 
 ## VPN Detection Bypass
 
-If you need IP detection services to return your real IP (not the tunnel exit), configure `bypass_domains`:
+If you need IP detection services to return your real IP (not the tunnel exit), add them as direct rules:
 
 ```yaml
-whitelist:
-  bypass_domains:
-    - "cloudflare.com"
-    - "ip-api.com"
-    - "ipinfo.io"
-    - "api.myip.com"
-    - "icanhazip.com"
+routing:
+  rules:
+    - match: geoip:ir
+      outbound: direct
+    - match: geosite:ir
+      outbound: direct
+    - match: domain_suffix:cloudflare.com
+      outbound: direct
+    - match: domain_suffix:ip-api.com
+      outbound: direct
+    - match: domain_suffix:ipinfo.io
+      outbound: direct
+    - match: default
+      outbound: proxy
 ```
 
 These domains will route direct, so they see your real ISP IP. The gateway's own status display uses `icanhazip.com` to show your exit IP.

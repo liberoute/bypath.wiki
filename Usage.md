@@ -113,11 +113,11 @@ Bypath auto-detects its installation mode:
 | | Local (`./bypath`) | Installed (system) |
 |---|---|---|
 | Config | `configs/default.yaml` | `/etc/bypath/config.yaml` |
-| Profiles | `./data/profiles/` | `/var/lib/bypath/profiles/` |
-| Temp | `./data/tmp/` | `/var/lib/bypath/tmp/` |
-| Geo data | `./data/geo/` | `/var/lib/bypath/geo/` |
+| Profiles | `./data/profiles/` | `/etc/bypath/profiles/` |
+| Temp | `./data/tmp/` | `/tmp/bypath-<pid>/` |
+| Geo data | `./data/geo/` | `/etc/bypath/geo/` |
 | Engines | `./engines/` | `/opt/bypath/engines/` |
-| Logs | stdout | `/var/log/bypath/error.log` |
+| Logs | stdout | `/var/log/bypath/` |
 
 **Detection logic:** if binary is in `/opt/bypath/`, `/usr/local/bin/`, or `/usr/bin/`, or `/etc/bypath/config.yaml` exists → installed mode.
 

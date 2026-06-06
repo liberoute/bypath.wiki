@@ -15,7 +15,7 @@ curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | 
 With a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.6.0 lite socks5://your-proxy:port
+curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.6.1 lite socks5://your-proxy:port
 ```
 
 Or download and run manually:
@@ -43,10 +43,10 @@ sudo ./install.sh
 | Usage | Description |
 |-------|-------------|
 | `./install.sh` | Interactive — latest version, asks for variant |
-| `./install.sh v2.6.0` | Specific version, lite build |
-| `./install.sh v2.6.0 full` | Specific version, full build |
+| `./install.sh v2.6.1` | Specific version, lite build |
+| `./install.sh v2.6.1 full` | Specific version, full build |
 | `./install.sh latest lite socks5://1.2.3.4:1080` | Latest lite, all downloads via proxy |
-| `./install.sh v2.6.0 full socks5://1.2.3.4:1080` | Full build via proxy |
+| `./install.sh v2.6.1 full socks5://1.2.3.4:1080` | Full build via proxy |
 
 ### Environment Variables
 
@@ -121,7 +121,7 @@ Output shows:
 
 Example:
 ```
-Bypath v2.6.0
+Bypath v2.6.1
   Variant:    lite
   OS/Arch:    linux/amd64
 

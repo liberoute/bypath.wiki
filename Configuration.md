@@ -17,8 +17,12 @@ gateway:
   enabled: true
   interface: ""
 
-whitelist:
-  countries: ["ir"]
+routing:
+  rules:
+    - match: geoip:ir
+      outbound: direct
+    - match: default
+      outbound: proxy
 ```
 
 That's it. Everything else has sane defaults.
@@ -57,13 +61,13 @@ engines:
 # whitelist config is ignored entirely.
 routing:
   rules:
-    - match: geoip:ir
-      outbound: direct
-    - match: geosite:ir
-      outbound: direct
     - match: domain_suffix:cloudflare.com
       outbound: direct
     - match: domain_suffix:ip-api.com
+      outbound: direct
+    - match: geoip:ir
+      outbound: direct
+    - match: geosite:ir
       outbound: direct
     - match: default
       outbound: proxy

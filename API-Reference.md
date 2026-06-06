@@ -24,7 +24,8 @@ Returns overall system status including tunnel state and engine info.
 **Response:**
 ```json
 {
-  "version": "2.5.3",
+  "version": "2.6.1",
+  "active_engine": "sing-box",
   "tunnels": {
     "default-hop-0": "running"
   },
@@ -41,9 +42,6 @@ Returns overall system status including tunnel state and engine info.
         }
       ]
     }
-  },
-  "whitelist": {
-    "ir": 15420
   }
 }
 ```
@@ -170,28 +168,6 @@ List all chains and their hop status.
     ]
   }
 }
-```
-
----
-
-## Whitelist
-
-### `GET /whitelist/stats`
-
-Get whitelist statistics (CIDRs per country).
-
-**Response:**
-```json
-{ "ir": 15420 }
-```
-
-### `GET /whitelist/check/{ip}`
-
-Check if an IP is whitelisted (would go direct).
-
-**Response:**
-```json
-{ "ip": "5.160.0.1", "whitelisted": true }
 ```
 
 ---
