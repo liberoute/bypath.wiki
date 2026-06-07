@@ -26,6 +26,35 @@ sing-box version
 sing-box version | head -1
 ```
 
+### DNS proxy fails (dns2socks zombie / port 53 not ready)
+
+**Symptoms:** Log shows `DNS proxy failed: dns2socks didn't start: port 53 not ready after 5s`. LAN clients have no DNS. `ps aux` shows `[dns2socks] <defunct>`.
+
+**Cause:** `systemd-resolved` is running and occupying port 53 (common on Debian 12, Ubuntu 18+). dns2socks can't bind.
+
+**Fix (v2.6.2+):** Bypath now auto-detects and disables systemd-resolved at startup. If you're on an older version:
+```bash
+systemctl stop systemd-resolved
+systemctl disable systemd-resolved
+rm -f /etc/resolv.conf
+echo "nameserver 1.1.1.1" > /etc/resolv.conf
+systemctl restart bypath
+```
+
+### sing-box gets 403 from Cloudflare Workers (ARM64)
+
+**Symptoms:** All CDN-fronted VLESS links fail with sing-box on aarch64 (e.g. Orange Pi Zero 3). Log shows: `unexpected HTTP response status: 403`. xray connects fine to the same links.
+
+**Cause:** sing-box 1.13 on ARM64 has a TLS fingerprint or WebSocket handshake incompatibility with certain Cloudflare Workers endpoints.
+
+**Workaround:** Use xray as preferred engine:
+```yaml
+engines:
+  preferred: "xray"
+gateway:
+  native_tun: false  # required when using xray (native TUN is sing-box only)
+```
+
 ### No internet after starting
 
 **Symptoms:** Clients lose connectivity after `bypath run`.
