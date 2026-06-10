@@ -15,28 +15,30 @@ curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | 
 With a specific version:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.6.1 lite socks5://your-proxy:port
+curl -fsSL https://raw.githubusercontent.com/liberoute/bypath/main/install.sh | sudo bash -s -- v2.6.3 lite socks5://your-proxy:port
 ```
 
-Or download and run manually:
+Or download and run manually (no `sudo` needed — the installer escalates automatically):
 
 ```bash
 curl -fsSL -o install.sh https://raw.githubusercontent.com/liberoute/bypath/main/install.sh
 chmod +x install.sh
-sudo ./install.sh
+./install.sh
 ```
 
 ## What the Installer Does
 
-1. Detects your OS and architecture automatically
-2. Downloads the correct binary from GitHub releases (or uses `BYPATH_LOCAL_BINARY` for a local binary)
-3. Creates directory structure (`/opt/bypath/`, `/etc/bypath/`, `/var/log/bypath/`)
-4. Writes default config to `/etc/bypath/config.yaml`
-5. Downloads geo rule sets (geoip + geosite `.srs` for IR, CN, US, RU, TR, DE, FR, GB, AE)
-6. Auto-installs dependencies: sing-box, iptables, iproute2, curl (tun2socks only needed in legacy mode)
-7. Downloads xray geo data (`geoip.dat` / `geosite.dat`) if xray is installed but geo data is missing
-8. **Prompts for a server link** to add right away (interactive mode), or uses `BYPATH_INIT_LINK` (non-interactive)
-9. Optionally creates a systemd service
+1. **Auto-escalates to root** — runs `sudo` automatically if you're not root (v2.6.3+)
+2. Detects your OS and architecture automatically
+3. Downloads the correct binary from GitHub releases (or uses `BYPATH_LOCAL_BINARY` for a local binary)
+4. Creates directory structure (`/opt/bypath/`, `/etc/bypath/`, `/var/log/bypath/`)
+5. Writes default config to `/etc/bypath/config.yaml`
+6. Downloads geo rule sets (geoip + geosite `.srs` for IR, CN, US, RU, TR, DE, FR, GB, AE)
+7. Auto-installs dependencies: sing-box, iptables, iproute2, curl (tun2socks only needed in legacy mode)
+8. **Stops conflicting services** — disables `systemd-resolved` and stops `dnsmasq` if active, freeing port 53 (v2.6.3+)
+9. Downloads xray geo data (`geoip.dat` / `geosite.dat`) if xray is installed but geo data is missing
+10. **Prompts for a server link** to add right away (interactive mode), or uses `BYPATH_INIT_LINK` (non-interactive)
+11. Creates a systemd service with `Conflicts=dnsmasq.service` so port 53 is freed automatically on every boot
 
 ## Installer Options
 

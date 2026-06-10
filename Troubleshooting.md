@@ -41,6 +41,37 @@ echo "nameserver 1.1.1.1" > /etc/resolv.conf
 systemctl restart bypath
 ```
 
+### dnsmasq holds port 53 (Armbian / Raspberry Pi / Orange Pi)
+
+**Symptoms:** Gateway starts, SOCKS5 proxy works, but DNS and gateway mode are broken. Log shows `dns2socks exited immediately` or DNS liveness check fails. Common after a kernel update + reboot on Armbian or Raspbian.
+
+**Cause:** `dnsmasq` is installed as a system service (PID usually ~966 on Armbian) and holds port 53 at boot. When bypath tries to start `dns2socks`, it exits immediately because it can't bind. `waitForPort(53)` then returns a false positive — dnsmasq is already on that port — so bypath thinks DNS is up when it's not.
+
+**Fix (v2.6.3+):** Bypath now automatically stops dnsmasq before starting dns2socks, and verifies the dns2socks process is actually alive after port detection. Dnsmasq is restarted when bypath exits. Fresh installs via `install.sh` also get `Conflicts=dnsmasq.service` in the systemd unit so this is handled on every reboot.
+
+If you're on an older version or installed the systemd service before v2.6.3:
+```bash
+# Stop dnsmasq now
+systemctl stop dnsmasq
+
+# Add Conflicts= to the existing service unit
+sed -i '/^Wants=network-online.target/a Conflicts=dnsmasq.service' /etc/systemd/system/bypath.service
+systemctl daemon-reload
+systemctl restart bypath
+```
+
+To verify it's working:
+```bash
+# After bypath starts, dnsmasq should be inactive:
+systemctl is-active dnsmasq   # → inactive
+# dns2socks should be on port 53:
+ss -ulnp | grep :53           # → dns2socks
+# Gateway log should show:
+tail -20 /var/log/bypath/error.log | grep -E "dnsmasq|dns2socks"
+# → ⚠️  dnsmasq is active ... — stopping temporarily...
+# → ✅ dns2socks running on :53
+```
+
 ### sing-box gets 403 from Cloudflare Workers (ARM64)
 
 **Symptoms:** All CDN-fronted VLESS links fail with sing-box on aarch64 (e.g. Orange Pi Zero 3). Log shows: `unexpected HTTP response status: 403`. xray connects fine to the same links.
