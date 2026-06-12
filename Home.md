@@ -25,6 +25,7 @@ Iranian IPs go direct (no tunnel). Everything else goes through your proxy serve
 - **API authentication** — token-based auth for REST API
 - **VPN detection bypass** — configurable bypass_domains for direct routing of detection endpoints
 - **SNI spoofing** — DPI bypass with configurable fake SNI
+- **Home DNS / private TLD support** — route `.home`, `.lan`, `.internal` to your local DNS via `gateway.local_dns`
 - **Auto-install** — installer handles all dependencies automatically
 
 ## How It Works

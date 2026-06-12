@@ -44,6 +44,10 @@ gateway:
   dns_upstream:
     - "1.1.1.1"
     - "8.8.8.8"
+  # Home / private TLD DNS — route .home, .lan, etc. directly to your local DNS server
+  # local_dns:
+  #   - server: "192.168.1.1"
+  #     domains: ["home", "lan"]
 
 engines:
   directory: "./engines"
@@ -116,6 +120,29 @@ chains:
 | `native_tun` | `true` | Use sing-box native TUN inbound. `false` = legacy tun2socks mode |
 | `interface` | `""` | Network interface. Empty = auto-detect |
 | `dns_upstream` | `["1.1.1.1","8.8.8.8"]` | Upstream DNS (used in sing-box DNS config) |
+| `local_dns` | `[]` | Per-domain DNS entries for private TLDs (see below) |
+
+#### `gateway.local_dns` — Home DNS / Private TLD Support
+
+Route private domain suffixes (e.g. `.home`, `.lan`, `.internal`) to a local DNS server instead of the tunnel. Both DNS resolution and traffic routing for matched domains go direct — the tunnel is never used.
+
+```yaml
+gateway:
+  local_dns:
+    - server: "192.168.1.1"      # IP of your home/local DNS server
+      domains: ["home", "lan"]   # domain suffixes without leading dot
+    - server: "10.0.0.1"
+      domains: ["corp", "internal"]
+```
+
+Each entry under `local_dns`:
+
+| Key | Description |
+|-----|-------------|
+| `server` | IP address of the local DNS server |
+| `domains` | List of domain suffixes to route to this server (no leading dot) |
+
+**When `local_dns` is configured**, bypath automatically switches the DNS layer to the built-in forwarder (bypassing `dns2socks`) so per-domain routing is possible. Matched suffixes are resolved via plain UDP directly to the specified server; all other queries still go through DoH-over-proxy to avoid ISP poisoning.
 
 **native_tun = true (default)**: sing-box manages the TUN device and DNS. No tun2socks or dns2socks needed. Falls back to legacy mode automatically if TUN setup fails.
 
