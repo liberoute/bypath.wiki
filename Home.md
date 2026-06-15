@@ -16,7 +16,7 @@ Iranian IPs go direct (no tunnel). Everything else goes through your proxy serve
 - **Engine choice** — sing-box (embedded in full build) or xray, switchable from TUI
 - **Subscription support** — add URL, auto-fetch links (direct or via proxy), auto-group
 - **Parallel speed test** — test all servers simultaneously, sort by speed, auto-select best
-- **Interactive TUI** — tab-based terminal UI (Home / Servers / Subscriptions) with paste support
+- **Interactive TUI** — tab-based terminal UI (Home / Servers / Subscriptions) with paste support; live-status shows exit IP, country, ISP and is cancellable mid-flight
 - **Self-update** — download and install updates from TUI (direct or over Bypath) with progress bar
 - **Auto engine fallback** — if sing-box fails with a link, automatically tries xray (and vice versa)
 - **Auto-start** — systemd enable/disable from TUI
