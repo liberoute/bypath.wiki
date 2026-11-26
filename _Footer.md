@@ -1,2 +1,1 @@
----
-[Bypath](https://github.com/liberoute/bypath) · [Releases](https://github.com/liberoute/bypath/releases) · [Issues](https://github.com/liberoute/bypath/issues)
+Canonical source: [liberoute/bypath](https://github.com/liberoute/bypath) · [Security](https://github.com/liberoute/bypath/blob/main/SECURITY.md) · [GPL-3.0-or-later](https://github.com/liberoute/bypath/blob/main/LICENSE)
